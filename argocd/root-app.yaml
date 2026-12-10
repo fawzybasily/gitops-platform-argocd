@@ -1,0 +1,20 @@
+# App-of-apps root. One per cluster: scripts/create-clusters.sh replaces
+# __ENV__ with dev|staging|prod and applies it once. From then on everything
+# in the cluster (including this root) is reconciled from Git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/fawzybasily/gitops-platform-argocd.git
+    targetRevision: main
+    path: argocd/clusters/__ENV__
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

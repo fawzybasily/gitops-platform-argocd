@@ -1,0 +1,48 @@
+# Promotion is a pull request, never a direct push:
+#   dev -> staging   (copies the tag running in dev)
+#   staging -> prod  (copies the tag running in staging)
+# Merging the PR is the approval; Argo CD in the target cluster does the rest.
+name: promote
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment to promote to
+        type: choice
+        options: [staging, prod]
+        required: true
+
+permissions: { contents: write, pull-requests: write }
+
+jobs:
+  open-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve source tag
+        id: tag
+        run: |
+          target="${{ inputs.target }}"
+          source=$([ "$target" = staging ] && echo dev || echo staging)
+          tag=$(awk '/newTag:/ {print $2}' "deploy/overlays/$source/kustomization.yaml")
+          current=$(awk '/newTag:/ {print $2}' "deploy/overlays/$target/kustomization.yaml")
+          [ -n "$tag" ] || { echo "no tag found in $source" >&2; exit 1; }
+          [ "$tag" != "$current" ] || { echo "$target already runs $tag"; exit 1; }
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Update target overlay
+        working-directory: deploy/overlays/${{ inputs.target }}
+        run: kustomize edit set image "ghcr.io/fawzybasily/service-desk-lite:${{ steps.tag.outputs.tag }}"
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: promote/${{ inputs.target }}-${{ steps.tag.outputs.tag }}
+          commit-message: "deploy(${{ inputs.target }}): service-desk-lite ${{ steps.tag.outputs.tag }}"
+          title: "Promote service-desk-lite ${{ steps.tag.outputs.tag }} to ${{ inputs.target }}"
+          body: |
+            Promotes `${{ steps.tag.outputs.tag }}` from **${{ steps.tag.outputs.source }}** to **${{ inputs.target }}**.
+
+            - [ ] Verified in ${{ steps.tag.outputs.source }}
+            - [ ] Release notes / change ticket linked
+
+            Merging this PR deploys via Argo CD (no pipeline access to the cluster).
+          labels: promotion

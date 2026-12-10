@@ -1,0 +1,8 @@
+[
+  {"name": "email", "status": "operational"},
+  {"name": "erp", "status": "operational"},
+  {"name": "file-share", "status": "operational"},
+  {"name": "vpn", "status": "degraded"},
+  {"name": "wifi-site-north", "status": "operational"},
+  {"name": "wifi-site-south", "status": "operational"}
+]

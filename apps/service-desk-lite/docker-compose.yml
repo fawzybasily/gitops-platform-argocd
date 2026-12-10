@@ -1,0 +1,21 @@
+# Quick local run without Kubernetes: docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: servicedesk
+      POSTGRES_USER: servicedesk
+      POSTGRES_PASSWORD: CHANGE_ME
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U servicedesk"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      APP_ENV: compose
+      DATABASE_URL: postgresql://servicedesk:CHANGE_ME@db:5432/servicedesk
+      ADMIN_TOKEN: CHANGE_ME
+    depends_on:
+      db: { condition: service_healthy }

@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-desk
+  labels: { app.kubernetes.io/name: service-desk }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: service-desk }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: service-desk }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: ghcr.io/fawzybasily/service-desk-lite:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8000 }
+          envFrom:
+            - configMapRef: { name: service-desk-config }
+          env:
+            - name: DATABASE_URL
+              valueFrom: { secretKeyRef: { name: service-desk-secrets, key: DATABASE_URL } }
+            - name: ADMIN_TOKEN
+              valueFrom: { secretKeyRef: { name: service-desk-secrets, key: ADMIN_TOKEN } }
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 96Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}

@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: service-desk
+spec:
+  # k3d ships Traefik as the default ingress controller.
+  ingressClassName: traefik
+  rules:
+    - host: HOST_SET_BY_OVERLAY
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: service-desk, port: { name: http } }

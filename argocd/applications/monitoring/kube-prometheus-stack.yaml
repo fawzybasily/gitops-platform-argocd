@@ -1,0 +1,29 @@
+# kube-prometheus-stack as a multi-source Application: chart from the
+# upstream Helm repo, values file from this Git repo ($values ref).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 87.5.0
+      helm:
+        valueFiles: [$values/monitoring/kube-prometheus-stack-values.yaml]
+    - repoURL: https://github.com/fawzybasily/gitops-platform-argocd.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true   # the operator CRDs exceed the client-side annotation limit

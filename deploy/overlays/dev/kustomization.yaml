@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: service-desk
+resources:
+  - ../../base
+# Dev uses a plain generated Secret with dummy values so the stack runs
+# without any key material. Staging/prod use SealedSecrets instead.
+secretGenerator:
+  - name: service-desk-secrets
+    options: { disableNameSuffixHash: true }
+    literals:
+      - POSTGRES_PASSWORD=CHANGE_ME
+      - DATABASE_URL=postgresql://servicedesk:CHANGE_ME@service-desk-db:5432/servicedesk
+      - ADMIN_TOKEN=CHANGE_ME
+configMapGenerator:
+  - name: service-desk-config
+    behavior: merge
+    literals:
+      - APP_ENV=dev
+      - DEFAULT_BANNER=
+patches:
+  - target: { kind: Ingress, name: service-desk }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: desk.dev.lab.test
+  - target: { kind: Deployment, name: service-desk }
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+# The CI pipeline rewrites newTag in the dev overlay; staging/prod change only
+# through a promotion pull request (see .github/workflows/promote.yaml).
+images:
+  - name: ghcr.io/fawzybasily/service-desk-lite
+    newTag: dev-local

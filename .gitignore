@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.db
+test-results/
+
+# Secrets: plaintext never goes to Git - only *.sealed.yaml
+.env
+*.dec.yaml
+*.secret.yaml
+*.key
+*.pem
+kubeconfig*
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store

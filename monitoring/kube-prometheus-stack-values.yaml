@@ -1,0 +1,35 @@
+# Slim kube-prometheus-stack for a local k3d cluster.
+fullnameOverride: kps
+
+# k3s runs these inside the server process; there is nothing to scrape.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    # Pick up ServiceMonitors/PrometheusRules from every namespace, not only
+    # those carrying the Helm release label.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+
+grafana:
+  adminPassword: CHANGE_ME   # demo only; use an existingSecret in real clusters
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts: [grafana.dev.lab.test]

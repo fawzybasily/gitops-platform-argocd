@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: service-desk-alerts
+spec:
+  groups:
+    - name: service-desk
+      rules:
+        - alert: ServiceDeskBusinessServiceOutage
+          expr: max(servicedesk_services_in_outage) > 0
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $value }} business service(s) marked as outage for 5m"
+            description: Check the outage banner and the related tickets in service-desk-lite.
+        - alert: ServiceDeskDown
+          expr: absent(up{namespace="service-desk", service="service-desk"} == 1)
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: service-desk-lite has no healthy scrape target for 5m

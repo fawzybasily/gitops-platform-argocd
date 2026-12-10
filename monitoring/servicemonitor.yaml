@@ -1,0 +1,12 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: service-desk
+spec:
+  namespaceSelector: { matchNames: [service-desk] }
+  selector:
+    matchLabels: { app.kubernetes.io/name: service-desk }
+  endpoints:
+    - port: http
+      path: /metrics/
+      interval: 30s

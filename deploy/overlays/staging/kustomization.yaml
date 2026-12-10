@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: service-desk
+resources:
+  - ../../base
+  - service-desk-secrets.sealed.yaml
+configMapGenerator:
+  - name: service-desk-config
+    behavior: merge
+    literals:
+      - APP_ENV=staging
+      - DEFAULT_BANNER=Staging environment - data is reset regularly
+patches:
+  - target: { kind: Ingress, name: service-desk }
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: desk.staging.lab.test
+  - target: { kind: Deployment, name: service-desk }
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+# The CI pipeline rewrites newTag in the dev overlay; staging/prod change only
+# through a promotion pull request (see .github/workflows/promote.yaml).
+images:
+  - name: ghcr.io/fawzybasily/service-desk-lite
+    newTag: 0.1.0

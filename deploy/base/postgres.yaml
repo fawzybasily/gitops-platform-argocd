@@ -1,0 +1,49 @@
+# Minimal single-instance PostgreSQL for the demo. In a real platform this
+# would be an operator-managed cluster (e.g. CloudNativePG) with backups.
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-desk-db
+spec:
+  clusterIP: None
+  selector: { app.kubernetes.io/name: service-desk-db }
+  ports:
+    - { name: postgres, port: 5432 }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: service-desk-db
+spec:
+  serviceName: service-desk-db
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: service-desk-db }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: service-desk-db }
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - { name: postgres, containerPort: 5432 }
+          env:
+            - { name: POSTGRES_DB, value: servicedesk }
+            - { name: POSTGRES_USER, value: servicedesk }
+            - name: POSTGRES_PASSWORD
+              valueFrom: { secretKeyRef: { name: service-desk-secrets, key: POSTGRES_PASSWORD } }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "servicedesk"] }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+  volumeClaimTemplates:
+    - metadata: { name: data }
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources: { requests: { storage: 1Gi } }
